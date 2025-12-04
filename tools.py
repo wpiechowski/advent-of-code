@@ -6,6 +6,7 @@ from itertools import cycle, product, combinations, permutations
 from collections import Counter, deque
 from dataclasses import dataclass
 from functools import cache
+import operator
 
 
 # dy, dx, code_letter, code_mark
@@ -56,9 +57,6 @@ def min_max(a) -> tuple:
     return min(a), max(a)
 
 
-def test():
-    get_path()
-
-
-if __name__ == "__main__":
-    test()
+def max_with_index(my_list) -> tuple:
+    index, value = max(enumerate(my_list), key=operator.itemgetter(1))
+    return index, value
