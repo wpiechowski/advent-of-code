@@ -1,10 +1,12 @@
 import time
 
 
-from y2025.d04 import task2 as task
+from y2025.d08 import task2 as task
 
 
 t0 = time.time()
-task()
+ret = task()
 t1 = time.time()
+if ret:
+    print(ret)
 print("execution time:", t1 - t0)

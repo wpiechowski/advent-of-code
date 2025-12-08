@@ -60,3 +60,11 @@ def min_max(a) -> tuple:
 def max_with_index(my_list) -> tuple:
     index, value = max(enumerate(my_list), key=operator.itemgetter(1))
     return index, value
+
+def find_all(a_str, sub):
+    start = 0
+    while True:
+        start = a_str.find(sub, start)
+        if start == -1: return
+        yield start
+        start += len(sub) # use start += 1 to find overlapping matches
