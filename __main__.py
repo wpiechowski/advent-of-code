@@ -1,7 +1,7 @@
 import time
 
 
-from y2025.d08 import task2 as task
+from y2025.d12 import task1 as task
 
 
 t0 = time.time()
