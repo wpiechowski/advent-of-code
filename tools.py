@@ -68,3 +68,9 @@ def find_all(a_str, sub):
         if start == -1: return
         yield start
         start += len(sub) # use start += 1 to find overlapping matches
+
+
+def print_array(arr, chars=".#"):
+    for row in arr:
+        vals = map(lambda x: chars[x], row)
+        print("".join(vals))
