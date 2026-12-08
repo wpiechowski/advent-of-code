@@ -74,3 +74,13 @@ def print_array(arr, chars=".#"):
     for row in arr:
         vals = map(lambda x: chars[x], row)
         print("".join(vals))
+
+
+def io_wrapper(func):
+    def wrapper(*args, **kwargs):
+        text = f"[{args}{kwargs}]"
+        ret = func(*args, **kwargs)
+        text += f" -> {ret}"
+        ic(text)
+        return ret
+    return wrapper
