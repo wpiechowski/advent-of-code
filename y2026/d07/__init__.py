@@ -1,5 +1,8 @@
+from contextlib import redirect_stdout
+
 from tools import *
 import pylab as plt
+import numpy as np
 
 
 @dataclass
@@ -83,7 +86,7 @@ def dump_gv(rules: list[Node], xy: dict):
     o = -300
     for r in xy.keys():
         # print(f'{r} [color="red" pos="{xy[r][0] * f + o},{xy[r][1] * f + o}!"];')
-        print(f'{r} [color="red"];')
+        print(f'{r} [color="{'red' if r == 'X' else 'blue'}"];')
     for r in rules:
         if r.mode == "xy":
             print(f'{r.name} [label="{r.name}{"*" if r.mode == "xy" else ""}"]')
@@ -92,10 +95,79 @@ def dump_gv(rules: list[Node], xy: dict):
     print("}")
 
 
+def find_parallel(rules: list[Node]) -> list[Node]:
+    ret = []
+    pairs: dict[frozenset[str], list[Node]] = {}
+    for r in rules:
+        if r.mode != "mid":
+            continue
+        names = (r.name, r.nodes[0], r.nodes[1])
+        for n1, n2 in combinations(names, 2):
+            key = frozenset((n1, n2))
+            if key not in pairs:
+                pairs[key] = []
+            pairs[key].append(r)
+    for key, lst in pairs.items():
+        if len(lst) > 1:
+            # print(key, lst)
+            if lst[0].name in lst[1].nodes or lst[1].name in lst[0].nodes:
+                print(lst)
+                continue
+            names = set(lst[0].nodes) | set(lst[1].nodes) | {lst[0].name, lst[1].name}
+            names -= key
+            # print(names)
+            names = list(names)
+            new_node = Node(name=names[0], mode="delta", delta=(0,0), nodes=(names[1],))
+            # print(f"parallel found: {lst} -> {new_node}")
+            ret.append(new_node)
+    return ret
+
+
+def find_loops(rules: list[Node]) -> list[Node]:
+    ret = []
+    for r1 in rules:
+        if r1.mode != "mid":
+            continue
+        for r2 in rules:
+            if r2.mode != "mid" or r1.name > r2.name:
+                continue
+            if r1 == r2:
+                continue
+            if set(r1.nodes) == set(r2.nodes):
+                continue
+            # print(r1, r2)
+            f1 = None
+            f2 = None
+            for r3 in rules:
+                if r3.mode != "delta":
+                    continue
+                if r3.name in r1.nodes and r3.nodes[0] in r2.nodes:
+                    f1 = r3
+                elif r3.name in r2.nodes and r3.nodes[0] in r1.nodes:
+                    f2 = r3
+            if f1 and f2:
+                # print(f"loop found: {r1.name} {r2.name} {f1} {f2}")
+                n = Node(name=r1.name, mode="delta", delta=f1.delta, nodes=(r2.name,))
+                ret.append(n)
+    return ret
+
+
+def optimize(rules: list[Node]):
+    while True:
+        add = []
+        add.extend(find_parallel(rules))
+        add.extend(find_loops(rules))
+        if not add:
+            break
+        rules.extend(add)
+        break
+
+
 def task2():
     fn = "input"
     xy: dict[str, tuple[int, int]] = {}
     rules = load2(fn)
+    optimize(rules)
     while True:
         still = False
         for rule in rules:
@@ -140,11 +212,67 @@ def task2():
                 still = True
         if not still:
             break
-    dump_gv(rules, xy)
+    with redirect_stdout(open("out.dot", "w")):
+        dump_gv(rules, xy)
     rest = [r for r in rules if not r.processed]
-    fig, ax = plt.subplots()
+    print(f"{len(rest)} rules not processed, {xy['X']}")
     x = [val[0] for val in xy.values()]
     y = [val[1] for val in xy.values()]
+    fig, ax = plt.subplots()
+    ax.plot(x, y, 'ro')
+    ax.axis("equal")
+    plt.show()
+
+
+def solve_matrix(rules: list[Node]) -> np.ndarray:
+    ids: dict[str, int] = {}
+    def get_id(name: str) -> int:
+        if name not in ids:
+            ids[name] = len(ids) * 2
+        return ids[name]
+    for r in rules:
+        get_id(r.name)
+        for n in r.nodes:
+            get_id(n)
+    a = np.zeros((len(ids) * 2, len(ids) * 2))
+    b = np.zeros((len(ids) * 2,))
+    for r in rules:
+        i = get_id(r.name)
+        if r.mode == "xy":
+            a[i, i] = 1
+            b[i] = r.pos[0]
+            a[i + 1, i + 1] = 1
+            b[i + 1] = r.pos[1]
+        elif r.mode == "delta":
+            j = get_id(r.nodes[0])
+            a[i, i] = 1
+            a[i, j] = -1
+            b[i] = r.delta[0]
+            a[i + 1, i + 1] = 1
+            a[i + 1, j + 1] = -1
+            b[i + 1] = r.delta[1]
+        elif r.mode == "mid":
+            j = get_id(r.nodes[0])
+            k = get_id(r.nodes[1])
+            a[i, i] = 1
+            a[i, j] = -0.5
+            a[i, k] = -0.5
+            b[i] = 0
+            a[i + 1, i + 1] = 1
+            a[i + 1, j + 1] = -0.5
+            a[i + 1, k + 1] = -0.5
+            b[i + 1] = 0
+    ret = np.linalg.lstsq(a, b, rcond=None)
+    return ret[0]
+
+
+def task2_():
+    fn = "input"
+    rules = load2(fn)
+    vals = solve_matrix(rules)
+    x = vals[0::2]
+    y = vals[1::2]
+    fig, ax = plt.subplots()
     ax.plot(x, y, 'ro')
     ax.axis("equal")
     plt.show()

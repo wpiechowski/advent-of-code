@@ -19,7 +19,7 @@ directions = (
 
 
 def get_path():
-    re_path = re.compile(r"y(\d{4})\\d(\d{2})\\")
+    re_path = re.compile(r"y(\d{4})[\\/]d(\d{2})[\\/]")
     stack = inspect.stack()
     for entry in stack:
         f = entry.filename
