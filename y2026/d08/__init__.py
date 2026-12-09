@@ -80,8 +80,9 @@ def task1():
 
 
 def task2():
-    fn = "i1.txt"
+    fn = "input"
     data = load(fn)
     # data.start += 100_000_000_000_000
+    data.start += 100_000_000_000_000
     print(data)
     print(data.need(data.start, data.start + data.length))
