@@ -91,7 +91,8 @@ def dump_gv(rules: list[Node], xy: dict):
         if r.mode == "xy":
             print(f'{r.name} [label="{r.name}{"*" if r.mode == "xy" else ""}"]')
         for n in r.nodes:
-            print(f'{n} -> {r.name}{' [color="green"]' if r.mode == 'delta' else ''};')
+            color = "blue" if r.line_num == 0 else "green" if r.mode == "delta" else "black"
+            print(f'{n} -> {r.name} [color="{color}"];')
     print("}")
 
 
